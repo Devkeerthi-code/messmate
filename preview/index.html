@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MessMate — Real Mess Food Feedback, Menu Voting & Analytics</title>
+  
+  <!-- Fonts: Syne (Chunky Grotesque Display), Plus Jakarta Sans (Body), Caveat (Handwritten Accents) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+            hand: ['Caveat', 'cursive'],
+          },
+          colors: {
+            saffron: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+              800: '#9A3412',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* CSS Variables for Strict Neutral Base + 1 Saffron Accent + Semantic Colors */
+    :root {
+      --bg-canvas: #FBF8F3;
+      --surface-card: #FFFFFF;
+      --surface-subtle: #F3ECE1;
+      --border-color: #E2D9CA;
+      --border-ink: #18181B;
+      --text-main: #18181B;
+      --text-muted: #645F58;
+      --accent: #EA580C;
+      --accent-hover: #C2410C;
+      --accent-tint: #FFEDD5;
+      --danger: #DC2626;
+      --success: #16A34A;
+      --warning: #D97706;
+      --spring-physics: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html.dark {
+      --bg-canvas: #0E1015;
+      --surface-card: #171A21;
+      --surface-subtle: #212530;
+      --border-color: #2D3341;
+      --border-ink: #F4F4F5;
+      --text-main: #F4F4F5;
+      --text-muted: #9CA3AF;
+      --accent: #FB923C;
+      --accent-hover: #EA580C;
+      --accent-tint: rgba(251, 146, 60, 0.15);
+      --danger: #EF4444;
+      --success: #22C55E;
+      --warning: #F59E0B;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Chunky Typography & Tight Letter Spacing */
+    .chunky-heading {
+      font-family: 'Syne', sans-serif;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 0.94;
+      text-transform: uppercase;
+    }
+
+    .handwritten {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+    }
+
+    /* Square Brutalist / Editorial Buttons with Spring State */
+    .btn-square {
+      border-radius: 2px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      border: 2px solid var(--border-ink);
+      box-shadow: 3px 3px 0px var(--border-ink);
+      transition: transform 0.15s var(--spring-physics), box-shadow 0.15s var(--spring-physics), background-color 0.15s ease;
+    }
+    .btn-square:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--border-ink);
+    }
+    .btn-square:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--border-ink);
+    }
+
+    /* Sticker Badges with Spring Pop and Angled Tilt */
+    .sticker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-radius: 2px;
+      border: 1.5px solid var(--border-ink);
+      box-shadow: 2px 2px 0px var(--border-ink);
+      transition: transform 0.25s var(--spring-physics);
+    }
+    .sticker-badge:hover {
+      transform: scale(1.08) rotate(0deg) !important;
+    }
+
+    /* Infinite Marquee Ticker Strip */
+    .ticker-wrapper {
+      overflow: hidden;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .ticker-track {
+      display: inline-flex;
+      animation: ticker-slide 28s linear infinite;
+    }
+    .ticker-track:hover {
+      animation-play-state: paused;
+    }
+    @keyframes ticker-slide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Shelf Horizontal Drifting Container */
+    .shelf-container {
+      display: flex;
+      gap: 1.25rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 1rem 0.25rem 1.5rem;
+    }
+    .shelf-container::-webkit-scrollbar {
+      display: none;
+    }
+    .shelf-card {
+      scroll-snap-align: start;
+      flex: 0 0 290px;
+      transition: transform 0.25s var(--spring-physics), box-shadow 0.25s ease;
+    }
+    .shelf-card:hover {
+      transform: translateY(-4px);
+    }
+
+    /* Word-by-word reveal text */
+    .reveal-word {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(24px) rotate(2deg);
+      animation: word-reveal 0.6s var(--spring-physics) forwards;
+    }
+    @keyframes word-reveal {
+      to {
+        opacity: 1;
+        transform: translateY(0) rotate(0deg);
+      }
+    }
+
+    /* Haptic Feedback Shake */
+    @keyframes haptic-bounce {
+      0% { transform: scale(1); }
+      30% { transform: scale(0.92); }
+      70% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .haptic-pulse {
+      animation: haptic-bounce 0.3s var(--spring-physics);
+    }
+
+    /* Stamp In Animation */
+    @keyframes stamp-in {
+      0% { transform: scale(2.2) rotate(-15deg); opacity: 0; }
+      60% { transform: scale(0.9) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+    }
+    .stamp-badge {
+      animation: stamp-in 0.4s var(--spring-physics) forwards;
+    }
+
+    /* One-Handed Ergonomics Phone Screen Mockup */
+    .phone-mockup {
+      width: 100%;
+      max-width: 400px;
+      height: 740px;
+      background: var(--surface-card);
+      border: 3px solid var(--border-ink);
+      border-radius: 40px;
+      box-shadow: 8px 12px 0px var(--border-ink);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body class="selection:bg-saffron-500 selection:text-white">
+
+  <!-- TOP ANNOUNCEMENT BAR & TIKER -->
+  <header class="border-b-2 border-[var(--border-ink)] bg-white dark:bg-[#12151B]">
+    <div class="ticker-wrapper bg-saffron-500 text-white font-extrabold text-xs tracking-wider uppercase py-2">
+      <div class="ticker-track">
+        <span class="mx-4 flex items-center gap-2">🔥 <b>LIVE MESS UPDATE:</b> SOUTH MESS LUNCH IS 92% RATED POSITIVE</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">⭐ <b>TOP DISH:</b> PANEER BUTTER MASALA (4.8/5.0 FROM 412 STUDENTS)</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">⚡ <b>SUNDAY SPECIAL POLL:</b> BIRYANI VS CHOCOLATE PANCAKES CLOSES AT 9 PM</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">✅ <b>YOU SAID, WE DID:</b> ROTI MACHINE TEMPERATURE RECALIBRATED TODAY</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">🛡️ <b>HYGIENE AUDIT:</b> KITCHEN SANITIZATION RATED GRADE A BY AUDIT COMMITTEE</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">🔥 <b>LIVE MESS UPDATE:</b> SOUTH MESS LUNCH IS 92% RATED POSITIVE</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">⭐ <b>TOP DISH:</b> PANEER BUTTER MASALA (4.8/5.0 FROM 412 STUDENTS)</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">⚡ <b>SUNDAY SPECIAL POLL:</b> BIRYANI VS CHOCOLATE PANCAKES CLOSES AT 9 PM</span>
+        <span class="mx-4">·</span>
+        <span class="mx-4 flex items-center gap-2">✅ <b>YOU SAID, WE DID:</b> ROTI MACHINE TEMPERATURE RECALIBRATED TODAY</span>
+      </div>
+    </div>
+
+    <!-- MAIN NAVBAR -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Logo -->
+        <a href="#home" class="flex items-center gap-2 group cursor-pointer">
+          <div class="w-10 h-10 bg-saffron-600 text-white font-display font-black text-2xl flex items-center justify-center border-2 border-[var(--border-ink)] shadow-[2px_2px_0px_var(--border-ink)] group-hover:rotate-[-4deg] transition-transform">
+            M
+          </div>
+          <div class="flex flex-col">
+            <span class="chunky-heading text-xl sm:text-2xl tracking-tighter text-[var(--text-main)]">MESSMATE</span>
+            <span class="text-[10px] uppercase font-bold tracking-widest text-saffron-600 dark:text-saffron-400 -mt-1 flex items-center gap-1">
+              HOSTEL DINING OS <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+            </span>
+          </div>
+        </a>
+
+        <!-- Live Status Chip -->
+        <div class="hidden md:flex items-center gap-2 ml-4 px-3 py-1 bg-[var(--surface-subtle)] border border-[var(--border-color)] rounded-full text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Thur Lunch Live · Block B Dining</span>
+          <span class="text-[var(--text-muted)] font-mono text-[11px]">(482 reviews today)</span>
+        </div>
+      </div>
+
+      <!-- Center Nav Links -->
+      <div class="hidden lg:flex items-center gap-6 text-sm font-bold uppercase tracking-tight">
+        <a href="#menu-shelf" class="hover:text-saffron-600 transition-colors">Today's Shelf</a>
+        <a href="#how-it-works" class="hover:text-saffron-600 transition-colors">How It Works</a>
+        <a href="#sunday-poll" class="hover:text-saffron-600 transition-colors flex items-center gap-1">
+          Sunday Poll <span class="bg-saffron-600 text-white text-[10px] px-1.5 py-0.2 rounded font-black">VOTE</span>
+        </a>
+        <a href="#you-said-we-did" class="hover:text-saffron-600 transition-colors">Action Board</a>
+        <a href="#design-system" class="hover:text-saffron-600 transition-colors text-xs opacity-75">Specs & Tokens</a>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-3">
+        <!-- Theme Toggle -->
+        <button id="themeToggle" aria-label="Toggle Dark/Light Mode" class="p-2 border-2 border-[var(--border-ink)] rounded-sm bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)] text-[var(--text-main)] shadow-[2px_2px_0px_var(--border-ink)] active:translate-x-[1px] active:translate-y-[1px] transition-all">
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- Rate Demo Button (Opens 10s simulator) -->
+        <button onclick="openMobileRatingModal()" class="btn-square bg-saffron-600 text-white px-4 py-2 text-sm flex items-center gap-2">
+          <span>⚡ 10-SEC RATE</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- HERO SECTION WITH OVERSIZED CHUNKY HEADING & HANDWRITTEN TOUCHES -->
+  <main>
+    <section id="home" class="relative pt-12 pb-16 md:pt-20 md:pb-24 border-b-2 border-[var(--border-ink)] bg-radial from-amber-100/30 via-transparent to-transparent">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        
+        <!-- Floating Sticker Badges -->
+        <div class="flex flex-wrap items-center gap-3 mb-6">
+          <span class="sticker-badge bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 -rotate-2">
+            🛡️ HYGIENE AUDIT GRADE A
+          </span>
+          <span class="sticker-badge bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 rotate-1">
+            👨‍🍳 CHEF SPECIAL: CRISPY DOSA
+          </span>
+          <span class="sticker-badge bg-saffron-100 dark:bg-saffron-950/60 text-saffron-800 dark:text-saffron-300 -rotate-1">
+            ★ VERIFIED ANONYMOUS
+          </span>
+          <span class="hidden sm:inline-flex sticker-badge bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 rotate-2">
+            📢 YOU SAID, WE DID
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Left: Big Typography Headline -->
+          <div class="lg:col-span-8">
+            <h1 class="chunky-heading text-5xl sm:text-7xl md:text-8xl xl:text-9xl tracking-tighter text-[var(--text-main)]">
+              <span class="reveal-word" style="animation-delay: 0.05s">REAL</span>
+              <span class="reveal-word" style="animation-delay: 0.12s">MESS</span>
+              <span class="reveal-word text-saffron-600 dark:text-saffron-500" style="animation-delay: 0.19s">FOOD</span>
+              <br class="hidden sm:inline" />
+              <span class="reveal-word" style="animation-delay: 0.26s">FEEDBACK.</span>
+              <span class="reveal-word text-outline" style="animation-delay: 0.33s; -webkit-text-stroke: 2px var(--border-ink); color: transparent;">ZERO</span>
+              <span class="reveal-word underline decoration-saffron-600 decoration-wavy decoration-4" style="animation-delay: 0.40s">FILTER.</span>
+            </h1>
+
+            <!-- Handwritten Annotation with Sketched Arrow -->
+            <div class="relative mt-5 mb-8 max-w-xl">
+              <p class="text-lg sm:text-xl font-medium text-[var(--text-muted)] leading-relaxed">
+                Rate your meal in <b class="text-[var(--text-main)] font-extrabold">under 10 seconds</b> while walking out of the dining hall. Vote on Sunday feasts, track hygiene fixes, and hold the kitchen accountable.
+              </p>
+              <div class="absolute -right-4 sm:-right-16 -top-3 transform rotate-6 select-none pointer-events-none">
+                <span class="handwritten text-2xl sm:text-3xl text-saffron-600 dark:text-saffron-400 font-bold">
+                  wardens read every review! ✍️
+                </span>
+              </div>
+            </div>
+
+            <!-- CTAs and Trust Stats -->
+            <div class="flex flex-wrap items-center gap-4">
+              <button onclick="openMobileRatingModal()" class="btn-square bg-saffron-600 hover:bg-saffron-700 text-white px-6 py-4 text-base sm:text-lg flex items-center gap-3">
+                <span class="text-xl">⚡</span>
+                <span>RATE TODAY'S LUNCH (10 SEC)</span>
+              </button>
+
+              <a href="#sunday-poll" class="btn-square bg-[var(--surface-card)] hover:bg-[var(--surface-subtle)] text-[var(--text-main)] px-5 py-4 text-base flex items-center gap-2">
+                <span>🗳️ VOTE SUNDAY MENU</span>
+              </a>
+
+              <a href="#design-system" class="text-xs uppercase font-bold tracking-wider text-[var(--text-muted)] hover:text-saffron-600 underline ml-2">
+                View UI/UX Design System Spec →
+              </a>
+            </div>
+
+            <!-- Hosteller Proof Numbers -->
+            <div class="mt-10 pt-6 border-t border-[var(--border-color)] grid grid-cols-3 gap-4 max-w-lg">
+              <div>
+                <div class="chunky-heading text-2xl sm:text-3xl text-[var(--text-main)]">7.8s</div>
+                <div class="text-xs font-semibold text-[var(--text-muted)]">Avg Rating Time</div>
+              </div>
+              <div>
+                <div class="chunky-heading text-2xl sm:text-3xl text-emerald-600">88.4%</div>
+                <div class="text-xs font-semibold text-[var(--text-muted)]">Feedback Addressed</div>
+              </div>
+              <div>
+                <div class="chunky-heading text-2xl sm:text-3xl text-saffron-600">3,420+</div>
+                <div class="text-xs font-semibold text-[var(--text-muted)]">Active Hostellers</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Mobile One-Handed Ergonomics Teaser Mockup -->
+          <div class="lg:col-span-4 flex justify-center">
+            <div class="relative group cursor-pointer" onclick="openMobileRatingModal()">
+              <!-- Hand-drawn callout -->
+              <div class="absolute -top-8 -left-8 transform -rotate-12 z-20 pointer-events-none">
+                <span class="handwritten text-2xl text-saffron-600 dark:text-saffron-400 font-bold bg-white dark:bg-black px-2 py-0.5 border border-dashed border-saffron-500 rounded">
+                  ★ 1-Handed Thumb Zone!
+                </span>
+              </div>
+
+              <!-- Mini phone card preview -->
+              <div class="w-72 bg-[var(--surface-card)] border-3 border-[var(--border-ink)] rounded-3xl p-5 shadow-[6px_6px_0px_var(--border-ink)] hover:translate-x-1 hover:translate-y-1 transition-all">
+                <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3 mb-3">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span class="text-xs font-bold uppercase tracking-wider">South Mess · Live</span>
+                  </div>
+                  <span class="text-[11px] font-mono bg-saffron-100 text-saffron-800 dark:bg-saffron-900/60 dark:text-saffron-300 font-bold px-1.5 py-0.5 rounded">00:08</span>
+                </div>
+
+                <div class="text-xs font-extrabold uppercase text-[var(--text-muted)] mb-1">Today's Meal:</div>
+                <div class="font-display font-extrabold text-base text-[var(--text-main)] mb-3">Crispy Ghee Roast Dosa</div>
+
+                <!-- Emojis row -->
+                <div class="text-[11px] font-bold uppercase tracking-wide text-[var(--text-muted)] mb-1">Overall Vibe</div>
+                <div class="grid grid-cols-5 gap-1.5 mb-4">
+                  <div class="bg-[var(--surface-subtle)] hover:bg-saffron-100 dark:hover:bg-saffron-900 text-center py-2 rounded border border-[var(--border-color)] text-lg">😡</div>
+                  <div class="bg-[var(--surface-subtle)] hover:bg-saffron-100 dark:hover:bg-saffron-900 text-center py-2 rounded border border-[var(--border-color)] text-lg">😐</div>
+                  <div class="bg-[var(--surface-subtle)] hover:bg-saffron-100 dark:hover:bg-saffron-900 text-center py-2 rounded border border-[var(--border-color)] text-lg">🙂</div>
+                  <div class="bg-saffron-500 text-white text-center py-2 rounded border-2 border-[var(--border-ink)] text-lg shadow-[2px_2px_0px_var(--border-ink)]">😋</div>
+                  <div class="bg-[var(--surface-subtle)] hover:bg-saffron-100 dark:hover:bg-saffron-900 text-center py-2 rounded border border-[var(--border-color)] text-lg">🔥</div>
+                </div>
+
+                <!-- Quick tags -->
+                <div class="flex flex-wrap gap-1.5 mb-4">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-saffron-100 text-saffron-800 dark:bg-saffron-950 dark:text-saffron-300 border border-saffron-300">#CrispyAF</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--text-main)] border border-[var(--border-color)]">#CoconutChutney🔥</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--surface-subtle)] text-[var(--text-main)] border border-[var(--border-color)]">#PipingHot</span>
+                </div>
+
+                <div class="btn-square bg-saffron-600 text-white text-center py-2.5 text-xs tracking-wider">
+                  TAP TO TRY LIVE SIMULATOR
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DRIFTING SHELF OF MEAL TRAYS (MOMENTUM / SIDEWAYS ROW) -->
+    <section id="menu-shelf" class="py-12 border-b-2 border-[var(--border-ink)] bg-[var(--surface-subtle)]/40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="sticker-badge bg-saffron-600 text-white rotate-1">MESS TRAY SHELF</span>
+            <span class="handwritten text-xl text-saffron-600 font-bold">swipe or drift sideways ➔</span>
+          </div>
+          <h2 class="chunky-heading text-3xl sm:text-5xl mt-2 text-[var(--text-main)]">TODAY'S COUNTERS & TRAYS</h2>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="scrollShelf(-320)" aria-label="Scroll left" class="btn-square bg-[var(--surface-card)] text-[var(--text-main)] p-2 hover:bg-saffron-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button onclick="scrollShelf(320)" aria-label="Scroll right" class="btn-square bg-[var(--surface-card)] text-[var(--text-main)] p-2 hover:bg-saffron-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Shelf Cards Row -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div id="shelfContainer" class="shelf-container">
+          
+          <!-- Card 1 -->
+          <div class="shelf-card bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-4 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded">COUNTER 1 · SOUTH</span>
+                <span class="sticker-badge bg-saffron-100 text-saffron-800 -rotate-3 text-[10px] py-0">★ 4.8</span>
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] leading-tight mb-1">Crispy Ghee Roast Dosa</h3>
+              <p class="text-xs text-[var(--text-muted)] mb-3">Served with coconut chutney, tomato dip & hot Madras sambar.</p>
+              
+              <div class="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] mb-3">
+                <span>🔥 Warmth: <b>Piping Hot</b></span>
+                <span>·</span>
+                <span>🍚 Portion: <b>Unlimited</b></span>
+              </div>
+
+              <!-- Student sentiment pills -->
+              <div class="flex flex-wrap gap-1 mb-4">
+                <span class="text-[10px] bg-[var(--surface-subtle)] border border-[var(--border-color)] px-1.5 py-0.5 rounded font-semibold">98% Crispy</span>
+                <span class="text-[10px] bg-[var(--surface-subtle)] border border-[var(--border-color)] px-1.5 py-0.5 rounded font-semibold">Salt Balanced</span>
+              </div>
+            </div>
+
+            <button onclick="quickRateItem('Crispy Ghee Roast Dosa')" class="btn-square w-full bg-saffron-600 text-white py-2 text-xs tracking-wider">
+              RATE THIS ITEM (3s)
+            </button>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="shelf-card bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-4 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 px-2 py-0.5 rounded">COUNTER 2 · NORTH</span>
+                <span class="sticker-badge bg-saffron-100 text-saffron-800 rotate-2 text-[10px] py-0">★ 4.9</span>
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] leading-tight mb-1">Paneer Butter Masala</h3>
+              <p class="text-xs text-[var(--text-muted)] mb-3">Rich tomato cashew gravy with fresh cottage cheese cubes & hot rotis.</p>
+              
+              <div class="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] mb-3">
+                <span>🧈 Butter: <b>Generous</b></span>
+                <span>·</span>
+                <span>👨‍🍳 Chef Pick</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1 mb-4">
+                <span class="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-1.5 py-0.5 rounded font-semibold">Soft Paneer ✓</span>
+                <span class="text-[10px] bg-[var(--surface-subtle)] border border-[var(--border-color)] px-1.5 py-0.5 rounded font-semibold">512 Reviews</span>
+              </div>
+            </div>
+
+            <button onclick="quickRateItem('Paneer Butter Masala')" class="btn-square w-full bg-saffron-600 text-white py-2 text-xs tracking-wider">
+              RATE THIS ITEM (3s)
+            </button>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="shelf-card bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-4 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 rounded">SPECIAL STATION</span>
+                <span class="sticker-badge bg-amber-100 text-amber-800 -rotate-2 text-[10px] py-0">★ 4.4</span>
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] leading-tight mb-1">Homestyle Rajma Chawal</h3>
+              <p class="text-xs text-[var(--text-muted)] mb-3">Slow-cooked red kidney beans, fragrant basmati rice & pickled shallots.</p>
+              
+              <div class="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] mb-3">
+                <span>🍲 Gravy: <b>Thick</b></span>
+                <span>·</span>
+                <span>🧅 Sirka Pyaz</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1 mb-4">
+                <span class="text-[10px] bg-[var(--surface-subtle)] border border-[var(--border-color)] px-1.5 py-0.5 rounded font-semibold">Home Comfort</span>
+                <span class="text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded font-semibold">Slightly Spicy</span>
+              </div>
+            </div>
+
+            <button onclick="quickRateItem('Homestyle Rajma Chawal')" class="btn-square w-full bg-saffron-600 text-white py-2 text-xs tracking-wider">
+              RATE THIS ITEM (3s)
+            </button>
+          </div>
+
+          <!-- Card 4 -->
+          <div class="shelf-card bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-4 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-[10px] font-black uppercase tracking-wider bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 px-2 py-0.5 rounded">MALABAR CORNER</span>
+                <span class="sticker-badge bg-saffron-100 text-saffron-800 rotate-3 text-[10px] py-0">★ 4.7</span>
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] leading-tight mb-1">Layered Kerala Parotta</h3>
+              <p class="text-xs text-[var(--text-muted)] mb-3">Flaky layered parottas paired with aromatic vegetable coconut kurma.</p>
+              
+              <div class="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] mb-3">
+                <span>🥞 Flakiness: <b>10/10</b></span>
+                <span>·</span>
+                <span>🥥 Coconut Milk</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1 mb-4">
+                <span class="text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-1.5 py-0.5 rounded font-semibold">Fresh Off Tawa</span>
+                <span class="text-[10px] bg-[var(--surface-subtle)] border border-[var(--border-color)] px-1.5 py-0.5 rounded font-semibold">410 Voted</span>
+              </div>
+            </div>
+
+            <button onclick="quickRateItem('Layered Kerala Parotta')" class="btn-square w-full bg-saffron-600 text-white py-2 text-xs tracking-wider">
+              RATE THIS ITEM (3s)
+            </button>
+          </div>
+
+          <!-- Card 5 -->
+          <div class="shelf-card bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-4 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 px-2 py-0.5 rounded">BEVERAGE BAR</span>
+                <span class="sticker-badge bg-saffron-100 text-saffron-800 -rotate-1 text-[10px] py-0">★ 4.9</span>
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] leading-tight mb-1">Degree Filter Coffee</h3>
+              <p class="text-xs text-[var(--text-muted)] mb-3">Traditional South Indian brass davarah-tumbler style piping frothy coffee.</p>
+              
+              <div class="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)] mb-3">
+                <span>☕ Froth: <b>Creamy</b></span>
+                <span>·</span>
+                <span>⚡ Exam Savior</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1 mb-4">
+                <span class="text-[10px] bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 px-1.5 py-0.5 rounded font-semibold">100% Arabica Blend</span>
+              </div>
+            </div>
+
+            <button onclick="quickRateItem('Degree Filter Coffee')" class="btn-square w-full bg-saffron-600 text-white py-2 text-xs tracking-wider">
+              RATE THIS ITEM (3s)
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ILLUSTRATED 4-STEP "HOW IT WORKS" SECTION -->
+    <section id="how-it-works" class="py-16 md:py-24 border-b-2 border-[var(--border-ink)] bg-[var(--bg-canvas)]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="text-center max-w-3xl mx-auto mb-16">
+          <span class="sticker-badge bg-saffron-100 text-saffron-800 -rotate-2 mb-3">
+            ZERO APP INSTALL NEEDED
+          </span>
+          <h2 class="chunky-heading text-4xl sm:text-6xl text-[var(--text-main)]">
+            HOW MESSMATE WORKS
+          </h2>
+          <p class="text-base sm:text-lg text-[var(--text-muted)] mt-4">
+            Engineered specifically for chaotic dining halls. Fast, anonymous, and impossible for hostel wardens to ignore.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          
+          <!-- Step 1 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[4px_4px_0px_var(--border-ink)] relative flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="chunky-heading text-4xl text-saffron-600">01</span>
+                <span class="sticker-badge bg-[var(--surface-subtle)] text-[var(--text-main)] rotate-2">1 SEC</span>
+              </div>
+              <div class="w-12 h-12 bg-amber-100 dark:bg-amber-950 flex items-center justify-center text-2xl mb-4 border border-[var(--border-ink)] rounded">
+                📱
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] mb-2">QR Tap At Tray Drop</h3>
+              <p class="text-sm text-[var(--text-muted)]">
+                Scan the water-proof sticker at the dining table or tray collection conveyor. Meal is auto-detected.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-[var(--border-color)]">
+              <span class="handwritten text-lg text-saffron-600 font-bold">No password, no login lag! ⚡</span>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[4px_4px_0px_var(--border-ink)] relative flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="chunky-heading text-4xl text-saffron-600">02</span>
+                <span class="sticker-badge bg-[var(--surface-subtle)] text-[var(--text-main)] -rotate-1">5 SEC</span>
+              </div>
+              <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-2xl mb-4 border border-[var(--border-ink)] rounded">
+                👍
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] mb-2">3-Tap Micro Rating</h3>
+              <p class="text-sm text-[var(--text-muted)]">
+                Large haptic thumb targets for Overall Vibe (😡 to 🔥), Temperature (Hot/Cold), and Taste salt level.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-[var(--border-color)]">
+              <span class="handwritten text-lg text-emerald-600 dark:text-emerald-400 font-bold">100% one-handed ergonomics 🖐️</span>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[4px_4px_0px_var(--border-ink)] relative flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="chunky-heading text-4xl text-saffron-600">03</span>
+                <span class="sticker-badge bg-[var(--surface-subtle)] text-[var(--text-main)] rotate-3">3 SEC</span>
+              </div>
+              <div class="w-12 h-12 bg-rose-100 dark:bg-rose-950 flex items-center justify-center text-2xl mb-4 border border-[var(--border-ink)] rounded">
+                📸
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] mb-2">Snap Proof Or Vent</h3>
+              <p class="text-sm text-[var(--text-muted)]">
+                Spot a hair, raw potato, or undercooked roti? Tap 1-second issue tags or snap proof with automatic EXIF stripping.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-[var(--border-color)]">
+              <span class="handwritten text-lg text-rose-600 dark:text-rose-400 font-bold">Encrypted & untraceable 🔒</span>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[4px_4px_0px_var(--border-ink)] relative flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <span class="chunky-heading text-4xl text-saffron-600">04</span>
+                <span class="sticker-badge bg-saffron-600 text-white -rotate-2">REAL-TIME</span>
+              </div>
+              <div class="w-12 h-12 bg-purple-100 dark:bg-purple-950 flex items-center justify-center text-2xl mb-4 border border-[var(--border-ink)] rounded">
+                📢
+              </div>
+              <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] mb-2">Kitchen Action Board</h3>
+              <p class="text-sm text-[var(--text-muted)]">
+                Head chef & hostel committee receive instant alerts if 15+ students flag salty dal. Changes go on public board.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-[var(--border-color)]">
+              <span class="handwritten text-lg text-purple-600 dark:text-purple-400 font-bold">Public accountability board 🎯</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SUNDAY SPECIAL MENU BATTLE (INTERACTIVE LIVE POLL) -->
+    <section id="sunday-poll" class="py-16 md:py-20 border-b-2 border-[var(--border-ink)] bg-[var(--surface-subtle)]/60">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="bg-[var(--surface-card)] border-3 border-[var(--border-ink)] p-6 sm:p-10 shadow-[8px_8px_0px_var(--border-ink)]">
+          
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b-2 border-[var(--border-color)]">
+            <div>
+              <span class="sticker-badge bg-rose-600 text-white rotate-1 mb-2">LIVE VOTING ARENA</span>
+              <h2 class="chunky-heading text-3xl sm:text-5xl text-[var(--text-main)]">SUNDAY SPECIAL BATTLE</h2>
+              <p class="text-sm text-[var(--text-muted)] mt-1">Voting closes tonight at 21:00. Winning dish guaranteed on the feast counter.</p>
+            </div>
+
+            <!-- Countdown Pill -->
+            <div class="flex items-center gap-2 bg-[var(--surface-subtle)] border-2 border-[var(--border-ink)] px-4 py-2 rounded-full self-start">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+              <span class="font-mono font-bold text-sm" id="pollTimer">04h 22m 18s left</span>
+            </div>
+          </div>
+
+          <!-- Poll Options -->
+          <div class="space-y-4 mt-8" id="pollOptionsContainer">
+            
+            <!-- Option 1 -->
+            <div class="poll-item group cursor-pointer border-2 border-[var(--border-ink)] p-4 bg-[var(--surface-card)] hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-all rounded-sm relative overflow-hidden" onclick="castVote(0)">
+              <div class="relative z-10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl">🥘</span>
+                  <div>
+                    <h4 class="font-display font-extrabold text-lg text-[var(--text-main)]">Amritsari Chole Bhature + Sweet Lassi</h4>
+                    <p class="text-xs text-[var(--text-muted)]">Fluffy golden bhature, slow spiced chickpeas & thick clay-pot lassi.</p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="chunky-heading text-2xl text-saffron-600" id="votePct0">44%</span>
+                  <div class="text-[11px] font-bold text-[var(--text-muted)]" id="voteCount0">542 votes</div>
+                </div>
+              </div>
+              <!-- Progress fill bar -->
+              <div class="absolute inset-y-0 left-0 bg-saffron-500/15 border-r-2 border-saffron-500 transition-all duration-700 pointer-events-none" id="voteBar0" style="width: 44%;"></div>
+            </div>
+
+            <!-- Option 2 -->
+            <div class="poll-item group cursor-pointer border-2 border-[var(--border-ink)] p-4 bg-[var(--surface-card)] hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-all rounded-sm relative overflow-hidden" onclick="castVote(1)">
+              <div class="relative z-10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl">🍚</span>
+                  <div>
+                    <h4 class="font-display font-extrabold text-lg text-[var(--text-main)]">Hyderabadi Dum Veg Biryani + Mirchi Salan</h4>
+                    <p class="text-xs text-[var(--text-muted)]">Saffron layered basmati, marinated veggies, fried onions & spicy salan.</p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="chunky-heading text-2xl text-[var(--text-main)]" id="votePct1">36%</span>
+                  <div class="text-[11px] font-bold text-[var(--text-muted)]" id="voteCount1">443 votes</div>
+                </div>
+              </div>
+              <div class="absolute inset-y-0 left-0 bg-amber-500/15 border-r-2 border-amber-500 transition-all duration-700 pointer-events-none" id="voteBar1" style="width: 36%;"></div>
+            </div>
+
+            <!-- Option 3 -->
+            <div class="poll-item group cursor-pointer border-2 border-[var(--border-ink)] p-4 bg-[var(--surface-card)] hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-all rounded-sm relative overflow-hidden" onclick="castVote(2)">
+              <div class="relative z-10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="text-2xl">🍞</span>
+                  <div>
+                    <h4 class="font-display font-extrabold text-lg text-[var(--text-main)]">Mumbai Street Pav Bhaji + Butter Toasted Pav</h4>
+                    <p class="text-xs text-[var(--text-muted)]">Mashed spiced bhaji topped with dollop of Amul butter & diced red onions.</p>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <span class="chunky-heading text-2xl text-[var(--text-main)]" id="votePct2">20%</span>
+                  <div class="text-[11px] font-bold text-[var(--text-muted)]" id="voteCount2">246 votes</div>
+                </div>
+              </div>
+              <div class="absolute inset-y-0 left-0 bg-emerald-500/15 border-r-2 border-emerald-500 transition-all duration-700 pointer-events-none" id="voteBar2" style="width: 20%;"></div>
+            </div>
+
+          </div>
+
+          <!-- Bottom vote status -->
+          <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-bold text-[var(--text-muted)] pt-4 border-t border-[var(--border-color)]">
+            <span class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Total 1,231 verified hosteller votes cast
+            </span>
+            <span id="userVoteNotice" class="handwritten text-base text-saffron-600 font-bold">
+              👉 Click any card above to cast your 1-tap vote!
+            </span>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- "YOU SAID, WE DID" KITCHEN ACCOUNTABILITY FEED -->
+    <section id="you-said-we-did" class="py-16 md:py-20 border-b-2 border-[var(--border-ink)] bg-[var(--bg-canvas)]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="sticker-badge bg-emerald-600 text-white -rotate-1">CLOSING THE LOOP</span>
+              <span class="handwritten text-2xl text-emerald-600 font-bold">no complaints lost in the void!</span>
+            </div>
+            <h2 class="chunky-heading text-4xl sm:text-6xl text-[var(--text-main)] mt-1">YOU SAID, WE DID</h2>
+          </div>
+          <p class="text-sm text-[var(--text-muted)] max-w-md">
+            Direct correlation between hosteller ratings and kitchen supervisor work orders. Tracked publicly.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          
+          <!-- Card 1 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-5 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="sticker-badge bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 text-[10px]">
+                  ISSUE #MM-418
+                </span>
+                <span class="text-xs font-mono font-bold text-emerald-600">RESOLVED IN 4H</span>
+              </div>
+
+              <div class="bg-[var(--surface-subtle)] p-3 rounded border border-[var(--border-color)] mb-4">
+                <div class="text-[11px] font-bold uppercase text-[var(--text-muted)]">STUDENT REPORT (48 VOTES):</div>
+                <p class="text-xs font-semibold text-[var(--text-main)] mt-0.5">
+                  "Dal Tadka in Block A was completely cold by 1:30 PM and had double salt."
+                </p>
+              </div>
+
+              <div class="flex items-start gap-2">
+                <div class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5">✓</div>
+                <div>
+                  <div class="text-xs font-extrabold uppercase text-[var(--text-main)]">CHEF ACTION TAKEN:</div>
+                  <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                    Installed dual bain-marie water heating pans at Counter 2. Salt measurement scoop standardized to 15g per 20L kettle.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-[var(--border-color)] flex justify-between items-center text-[11px] font-semibold text-[var(--text-muted)]">
+              <span>Verified by Mess Sec. R. Sharma</span>
+              <span class="text-emerald-600 font-bold">★ 4.6 Today</span>
+            </div>
+          </div>
+
+          <!-- Card 2 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-5 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="sticker-badge bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 text-[10px]">
+                  ISSUE #MM-402
+                </span>
+                <span class="text-xs font-mono font-bold text-emerald-600">RESOLVED IN 24H</span>
+              </div>
+
+              <div class="bg-[var(--surface-subtle)] p-3 rounded border border-[var(--border-color)] mb-4">
+                <div class="text-[11px] font-bold uppercase text-[var(--text-muted)]">STUDENT REPORT (82 VOTES):</div>
+                <p class="text-xs font-semibold text-[var(--text-main)] mt-0.5">
+                  "Rotis coming out like rubber frisbees during 8:30 AM breakfast rush."
+                </p>
+              </div>
+
+              <div class="flex items-start gap-2">
+                <div class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5">✓</div>
+                <div>
+                  <div class="text-xs font-extrabold uppercase text-[var(--text-main)]">CHEF ACTION TAKEN:</div>
+                  <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                    Atta kneader dough resting time increased to 45 mins. Gas burner tawa replaced with automated multi-zone conveyor plate.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-[var(--border-color)] flex justify-between items-center text-[11px] font-semibold text-[var(--text-muted)]">
+              <span>Verified by Hostel Warden</span>
+              <span class="text-emerald-600 font-bold">★ 4.7 Today</span>
+            </div>
+          </div>
+
+          <!-- Card 3 -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-5 shadow-[4px_4px_0px_var(--border-ink)] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="sticker-badge bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[10px]">
+                  FEATURE POLL WINNER
+                </span>
+                <span class="text-xs font-mono font-bold text-saffron-600">PERMANENT ADDITION</span>
+              </div>
+
+              <div class="bg-[var(--surface-subtle)] p-3 rounded border border-[var(--border-color)] mb-4">
+                <div class="text-[11px] font-bold uppercase text-[var(--text-muted)]">STUDENT PETITION (310 VOTES):</div>
+                <p class="text-xs font-semibold text-[var(--text-main)] mt-0.5">
+                  "Add chilled badam milk or cold coffee option during humid monsoon dinner."
+                </p>
+              </div>
+
+              <div class="flex items-start gap-2">
+                <div class="w-6 h-6 rounded-full bg-saffron-600 text-white flex items-center justify-center text-xs font-black shrink-0 mt-0.5">★</div>
+                <div>
+                  <div class="text-xs font-extrabold uppercase text-[var(--text-main)]">KITCHEN COMMITTED:</div>
+                  <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                    Two beverage chillers deployed at the beverage counter. Chilled Cold Coffee now on Friday and Sunday evenings!
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-[var(--border-color)] flex justify-between items-center text-[11px] font-semibold text-[var(--text-muted)]">
+              <span>Mess Committee Resolution</span>
+              <span class="text-saffron-600 font-bold">★ 4.9 Satisfaction</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DESIGN SYSTEM & SPECIFICATION SHOWCASE (TOKENS, WCAG AA, PHYSICS, ERGONOMICS) -->
+    <section id="design-system" class="py-16 md:py-24 border-b-2 border-[var(--border-ink)] bg-[var(--surface-subtle)]/30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="mb-12">
+          <div class="flex items-center gap-2">
+            <span class="sticker-badge bg-black text-white dark:bg-white dark:text-black">CORE DESIGN SYSTEM</span>
+            <span class="handwritten text-xl text-saffron-600 font-bold">restrained palette · 1 accent · WCAG AA</span>
+          </div>
+          <h2 class="chunky-heading text-4xl sm:text-6xl text-[var(--text-main)] mt-1">DESIGN SPECIFICATIONS</h2>
+          <p class="text-base text-[var(--text-muted)] mt-2 max-w-2xl">
+            Inspired by buckssauce.com: High-density editorial brutalism, spring-loaded tactile controls, one-handed ergonomics, and bulletproof contrast.
+          </p>
+        </div>
+
+        <!-- 4 Grid Cards: Palette, Typography, Springs, Ergonomics -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          
+          <!-- Box 1: Color Palette & WCAG AA Contrast -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[5px_5px_0px_var(--border-ink)]">
+            <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] uppercase tracking-tight flex items-center justify-between mb-4">
+              <span>1. Strict Color Architecture</span>
+              <span class="sticker-badge bg-emerald-100 text-emerald-800 text-[10px]">WCAG AA PASS (4.8:1 - 12:1)</span>
+            </h3>
+            
+            <p class="text-xs text-[var(--text-muted)] mb-4">
+              One neutral base (warm butcher paper / midnight pantry), ONE single appetite-stimulating saffron orange accent, and strictly semantic hygiene/safety indicators.
+            </p>
+
+            <div class="space-y-3">
+              <!-- Swatch 1 -->
+              <div class="flex items-center justify-between p-2.5 rounded border border-[var(--border-color)] bg-[var(--bg-canvas)]">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded border-2 border-[var(--border-ink)] bg-[#FBF8F3] dark:bg-[#0E1015]"></div>
+                  <div>
+                    <div class="text-xs font-bold text-[var(--text-main)]">Neutral Base Canvas</div>
+                    <div class="text-[11px] font-mono text-[var(--text-muted)]">Light #FBF8F3 · Dark #0E1015</div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--surface-card)] border border-[var(--border-color)]">Background</span>
+              </div>
+
+              <!-- Swatch 2 -->
+              <div class="flex items-center justify-between p-2.5 rounded border border-[var(--border-color)] bg-[var(--bg-canvas)]">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded border-2 border-[var(--border-ink)] bg-[#18181B] dark:bg-[#F4F4F5]"></div>
+                  <div>
+                    <div class="text-xs font-bold text-[var(--text-main)]">Editorial Ink Text / Borders</div>
+                    <div class="text-[11px] font-mono text-[var(--text-muted)]">Light #18181B · Dark #F4F4F5</div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--surface-card)] border border-[var(--border-color)]">Contrast 14:1</span>
+              </div>
+
+              <!-- Swatch 3 -->
+              <div class="flex items-center justify-between p-2.5 rounded border border-[var(--border-color)] bg-[var(--bg-canvas)]">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded border-2 border-[var(--border-ink)] bg-[#EA580C] dark:bg-[#FB923C]"></div>
+                  <div>
+                    <div class="text-xs font-bold text-[var(--text-main)]">Appetizing Saffron Accent</div>
+                    <div class="text-[11px] font-mono text-[var(--text-muted)]">Light #EA580C · Dark #FB923C</div>
+                  </div>
+                </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-saffron-100 text-saffron-800 dark:bg-saffron-900/60 dark:text-saffron-300">ONE ACCENT</span>
+              </div>
+
+              <!-- Swatch 4: Semantics -->
+              <div class="grid grid-cols-2 gap-2 pt-2">
+                <div class="flex items-center gap-2 p-2 rounded bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
+                  <div class="w-4 h-4 rounded-full bg-[#DC2626]"></div>
+                  <div class="text-[11px] font-mono font-bold text-rose-800 dark:text-rose-200">#DC2626 (Hygiene Red)</div>
+                </div>
+                <div class="flex items-center gap-2 p-2 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                  <div class="w-4 h-4 rounded-full bg-[#16A34A]"></div>
+                  <div class="text-[11px] font-mono font-bold text-emerald-800 dark:text-emerald-200">#16A34A (Audited Green)</div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Box 2: Typography Pairings & Hierarchy -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[5px_5px_0px_var(--border-ink)]">
+            <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] uppercase tracking-tight flex items-center justify-between mb-4">
+              <span>2. Typography Trio</span>
+              <span class="sticker-badge bg-amber-100 text-amber-800 text-[10px]">3 INTENTIONAL VOICES</span>
+            </h3>
+
+            <p class="text-xs text-[var(--text-muted)] mb-4">
+              Distinct typographic hierarchy: bold brutalist grotesque for impact, ergonomic sans for micro-copy, and playful hand-drawn scripts for human warmth.
+            </p>
+
+            <div class="space-y-4">
+              <!-- Heading Spec -->
+              <div class="p-3 border border-[var(--border-color)] rounded bg-[var(--bg-canvas)]">
+                <div class="flex justify-between items-center text-[10px] font-mono uppercase text-saffron-600 font-bold mb-1">
+                  <span>Display Heading · Syne 900</span>
+                  <span>tracking -0.045em</span>
+                </div>
+                <div class="chunky-heading text-2xl text-[var(--text-main)]">
+                  CRISPY DOSA, REAL TALK.
+                </div>
+              </div>
+
+              <!-- Body Spec -->
+              <div class="p-3 border border-[var(--border-color)] rounded bg-[var(--bg-canvas)]">
+                <div class="flex justify-between items-center text-[10px] font-mono uppercase text-[var(--text-muted)] font-bold mb-1">
+                  <span>Body UI · Plus Jakarta Sans 500/600/700</span>
+                  <span>14px - 16px</span>
+                </div>
+                <p class="text-sm text-[var(--text-muted)]">
+                  Highly readable at arm's length on glare-heavy phone screens in bright dining halls.
+                </p>
+              </div>
+
+              <!-- Hand-drawn Spec -->
+              <div class="p-3 border border-[var(--border-color)] rounded bg-[var(--bg-canvas)]">
+                <div class="flex justify-between items-center text-[10px] font-mono uppercase text-rose-600 font-bold mb-1">
+                  <span>Handwritten Accent · Caveat 700</span>
+                  <span>Playful annotations & badges</span>
+                </div>
+                <div class="handwritten text-2xl text-saffron-600 dark:text-saffron-400 font-bold">
+                  "freshly flipped on the tawa!" ★
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Box 3: Physics-Based Spring Transitions -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[5px_5px_0px_var(--border-ink)]">
+            <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] uppercase tracking-tight flex items-center justify-between mb-4">
+              <span>3. Physics-Based Springs</span>
+              <span class="sticker-badge bg-purple-100 text-purple-800 text-[10px]">CUBIC-BEZIER(0.34, 1.56)</span>
+            </h3>
+
+            <p class="text-xs text-[var(--text-muted)] mb-4">
+              Interactive test bench. Notice the tactile spring overshoot on press and release:
+            </p>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div class="text-center">
+                <button class="btn-square w-full bg-saffron-600 text-white py-3 text-xs tracking-wider">
+                  SQUARE PRESS ME
+                </button>
+                <span class="text-[10px] font-mono text-[var(--text-muted)] block mt-1">Active: translate(2px, 2px)</span>
+              </div>
+
+              <div class="text-center">
+                <button class="btn-square w-full bg-[var(--surface-card)] text-[var(--text-main)] py-3 text-xs tracking-wider border-2 border-[var(--border-ink)]">
+                  BOUNCE STICKER
+                </button>
+                <span class="text-[10px] font-mono text-[var(--text-muted)] block mt-1">Scale: 1.08 with overshoot</span>
+              </div>
+            </div>
+
+            <div class="mt-4 p-3 bg-[var(--surface-subtle)] rounded border border-[var(--border-color)] font-mono text-xs text-[var(--text-muted)]">
+              <code>transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);</code>
+            </div>
+          </div>
+
+          <!-- Box 4: One-Handed Ergonomics (Walking Out of Mess) -->
+          <div class="bg-[var(--surface-card)] border-2 border-[var(--border-ink)] p-6 shadow-[5px_5px_0px_var(--border-ink)]">
+            <h3 class="font-display font-extrabold text-xl text-[var(--text-main)] uppercase tracking-tight flex items-center justify-between mb-4">
+              <span>4. 10-Second Ergonomic Reach</span>
+              <span class="sticker-badge bg-emerald-100 text-emerald-800 text-[10px]">THUMB ZONE ANCHORED</span>
+            </h3>
+
+            <p class="text-xs text-[var(--text-muted)] mb-3">
+              The student is walking out with a backpack or water bottle in one hand. All primary targets reside in the bottom 42% natural thumb radius.
+            </p>
+
+            <div class="space-y-2 text-xs font-medium text-[var(--text-muted)]">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-[10px]">1</span>
+                <span><b>Zero Typing Required:</b> Tap emoji, tap 2 toggle pills, tap submit.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-[10px]">2</span>
+                <span><b>Auto-Dismiss Timer:</b> 10-second countdown with automatic submission and undo snackbar.</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-[10px]">3</span>
+                <span><b>High Contrast Outdoor Mode:</b> Legible even under direct mid-day sunlight outside hostel mess doors.</span>
+              </div>
+            </div>
+
+            <button onclick="openMobileRatingModal()" class="mt-4 btn-square w-full bg-saffron-600 text-white py-2 text-xs">
+              LAUNCH LIVE INTERACTIVE PHONE SIMULATOR →
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="py-12 border-t-2 border-[var(--border-ink)] bg-white dark:bg-[#111317]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-saffron-600 text-white font-display font-black text-xl flex items-center justify-center border-2 border-[var(--border-ink)]">
+          M
+        </div>
+        <span class="chunky-heading text-xl text-[var(--text-main)]">MESSMATE</span>
+        <span class="text-xs text-[var(--text-muted)]">· Designed with Bucks Sauce bold aesthetics</span>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs font-bold text-[var(--text-muted)]">
+        <a href="#home" class="hover:text-saffron-600">Back To Top</a>
+        <span>·</span>
+        <button onclick="openMobileRatingModal()" class="hover:text-saffron-600">Simulate 10s Rate</button>
+        <span>·</span>
+        <a href="#design-system" class="hover:text-saffron-600">Design Specs</a>
+      </div>
+
+      <div class="text-xs font-mono text-[var(--text-muted)]">
+        MessMate v1.0 · Fast, Anonymous & Accountable
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================================================ -->
+  <!-- MODAL: INTERACTIVE 10-SECOND MOBILE ONE-HANDED RATING FLOW   -->
+  <!-- ============================================================ -->
+  <div id="ratingModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    
+    <div class="phone-mockup relative bg-[var(--surface-card)] text-[var(--text-main)] flex flex-col justify-between" id="phoneContainer">
+      
+      <!-- Top Speaker Bezel & Close -->
+      <div class="px-6 pt-4 pb-2 border-b border-[var(--border-color)] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span class="text-[11px] font-black uppercase tracking-wider text-[var(--text-main)]">SOUTH MESS · THUR LUNCH</span>
+        </div>
+        
+        <div class="flex items-center gap-2">
+          <!-- Countdown Badge -->
+          <div class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-saffron-100 text-saffron-800 dark:bg-saffron-950 dark:text-saffron-300 border border-saffron-300 flex items-center gap-1">
+            <span>⏱️</span>
+            <span id="countdownDisplay">10s</span>
+          </div>
+
+          <button onclick="closeMobileRatingModal()" aria-label="Close" class="w-7 h-7 rounded border border-[var(--border-ink)] flex items-center justify-center hover:bg-[var(--surface-subtle)] font-bold text-xs">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable / Action Content Area (Thumb Ergonomic Zone) -->
+      <div class="px-5 py-4 overflow-y-auto flex-1 flex flex-col justify-between space-y-4">
+        
+        <!-- Active Dish Selected -->
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="sticker-badge bg-saffron-100 text-saffron-800 text-[10px] -rotate-1" id="modalBadge">
+              HOT & FRESH TODAY
+            </span>
+            <span class="handwritten text-base text-saffron-600 font-bold">1-tap rate!</span>
+          </div>
+          <h3 class="chunky-heading text-2xl text-[var(--text-main)] mt-1" id="modalDishTitle">
+            Crispy Ghee Roast Dosa
+          </h3>
+          <p class="text-xs text-[var(--text-muted)]">South Dining Hall · Table 14 · Verified Anonymous</p>
+        </div>
+
+        <!-- ZONE 1: OVERALL VIBE (TACTILE BIG EMOJIS) -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+            1. Overall Food Vibe
+          </label>
+          <div class="grid grid-cols-5 gap-2" id="vibeContainer">
+            <button onclick="selectVibe(1, this)" class="vibe-btn py-2.5 rounded border-2 border-[var(--border-color)] bg-[var(--surface-subtle)] hover:border-saffron-500 text-2xl transition-transform active:scale-90 flex flex-col items-center">
+              <span>😡</span>
+              <span class="text-[9px] font-extrabold uppercase mt-1 text-[var(--text-muted)]">Bad</span>
+            </button>
+            <button onclick="selectVibe(2, this)" class="vibe-btn py-2.5 rounded border-2 border-[var(--border-color)] bg-[var(--surface-subtle)] hover:border-saffron-500 text-2xl transition-transform active:scale-90 flex flex-col items-center">
+              <span>😐</span>
+              <span class="text-[9px] font-extrabold uppercase mt-1 text-[var(--text-muted)]">Meh</span>
+            </button>
+            <button onclick="selectVibe(3, this)" class="vibe-btn py-2.5 rounded border-2 border-[var(--border-color)] bg-[var(--surface-subtle)] hover:border-saffron-500 text-2xl transition-transform active:scale-90 flex flex-col items-center">
+              <span>🙂</span>
+              <span class="text-[9px] font-extrabold uppercase mt-1 text-[var(--text-muted)]">Okay</span>
+            </button>
+            <button onclick="selectVibe(4, this)" class="vibe-btn py-2.5 rounded border-2 border-[var(--border-ink)] bg-saffron-500 text-white shadow-[2px_2px_0px_var(--border-ink)] text-2xl transition-transform active:scale-90 flex flex-col items-center">
+              <span>😋</span>
+              <span class="text-[9px] font-extrabold uppercase mt-1 text-white">Yum!</span>
+            </button>
+            <button onclick="selectVibe(5, this)" class="vibe-btn py-2.5 rounded border-2 border-[var(--border-color)] bg-[var(--surface-subtle)] hover:border-saffron-500 text-2xl transition-transform active:scale-90 flex flex-col items-center">
+              <span>🔥</span>
+              <span class="text-[9px] font-extrabold uppercase mt-1 text-[var(--text-muted)]">Fire</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ZONE 2: MICRO-METRICS (TEMPERATURE & TASTE) -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              2. Warmth
+            </label>
+            <div class="grid grid-cols-3 gap-1" id="tempPills">
+              <button onclick="selectPill('temp', 'cold', this)" class="pill-btn py-1.5 text-[10px] font-bold rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] hover:bg-saffron-100 text-center">Cold</button>
+              <button onclick="selectPill('temp', 'warm', this)" class="pill-btn py-1.5 text-[10px] font-bold rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] hover:bg-saffron-100 text-center">Warm</button>
+              <button onclick="selectPill('temp', 'hot', this)" class="pill-btn py-1.5 text-[10px] font-bold rounded-full border-2 border-[var(--border-ink)] bg-saffron-600 text-white text-center">Piping</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              3. Salt & Spice
+            </label>
+            <div class="grid grid-cols-3 gap-1" id="saltPills">
+              <button onclick="selectPill('salt', 'low', this)" class="pill-btn py-1.5 text-[10px] font-bold rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] hover:bg-saffron-100 text-center">Bland</button>
+              <button onclick="selectPill('salt', 'spotOn', this)" class="pill-btn py-1.5 text-[10px] font-bold rounded-full border-2 border-[var(--border-ink)] bg-saffron-600 text-white text-center">Spot On</button>
+              <button onclick="selectPill('salt', 'high', this)" class="pill-btn py-1.5 text-[10px] font-bold rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] hover:bg-saffron-100 text-center">Salty</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZONE 3: ONE-TAP CHIP TAGS -->
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+            4. Quick Tags (Tap all that apply)
+          </label>
+          <div class="flex flex-wrap gap-1.5" id="chipTagsContainer">
+            <button onclick="toggleTag(this)" class="tag-chip text-xs font-bold px-2.5 py-1 rounded-full border-2 border-[var(--border-ink)] bg-saffron-100 text-saffron-800 dark:bg-saffron-950 dark:text-saffron-300">#SuperCrispy</button>
+            <button onclick="toggleTag(this)" class="tag-chip text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)]">#ChutneyFresh</button>
+            <button onclick="toggleTag(this)" class="tag-chip text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)]">#SambarHot</button>
+            <button onclick="toggleTag(this)" class="tag-chip text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)]">#FastServing</button>
+            <button onclick="toggleTag(this)" class="tag-chip text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)]">#CleanTrays</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ZONE 4: NATURAL BOTTOM THUMB BUTTON (GIANT HIGH CONTRAST) -->
+      <div class="p-4 border-t-2 border-[var(--border-ink)] bg-[var(--surface-card)] shrink-0">
+        <button id="submitRatingBtn" onclick="submitRating()" class="btn-square w-full bg-saffron-600 hover:bg-saffron-700 text-white py-3.5 text-base flex items-center justify-center gap-2">
+          <span>🚀 SUBMIT RATING (DONE!)</span>
+        </button>
+        <div class="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-semibold mt-2 px-1">
+          <span>🔒 100% Anonymous</span>
+          <span>Takes avg 7.8 sec</span>
+        </div>
+      </div>
+
+      <!-- SUCCESS OVERLAY (POP-IN STAMP) -->
+      <div id="ratingSuccessOverlay" class="absolute inset-0 bg-white/95 dark:bg-[#12151B]/95 z-30 hidden flex-col items-center justify-center p-6 text-center">
+        <div class="stamp-badge w-24 h-24 rounded-full border-4 border-emerald-600 bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-4xl mb-4">
+          ✓
+        </div>
+        
+        <span class="sticker-badge bg-emerald-600 text-white text-xs -rotate-2 mb-2">VERIFIED & LOGGED</span>
+        <h4 class="chunky-heading text-3xl text-[var(--text-main)] mb-1">BOOM! YOU'RE DONE</h4>
+        <p class="text-xs text-[var(--text-muted)] max-w-xs mb-6">
+          Your feedback was cryptographically anonymized and transmitted to Chef & Hostel Committee Action Dashboard.
+        </p>
+
+        <div class="flex flex-col gap-2 w-full max-w-xs">
+          <button onclick="undoRating()" class="btn-square bg-[var(--surface-card)] text-[var(--text-main)] py-2 text-xs">
+            ↩️ UNDO / EDIT RATING (10s)
+          </button>
+          <button onclick="closeMobileRatingModal()" class="btn-square bg-saffron-600 text-white py-2.5 text-xs">
+            DONE / BACK TO MESS
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-[var(--border-ink)] text-[var(--bg-canvas)] border-2 border-[var(--border-ink)] px-5 py-3 rounded-sm shadow-[4px_4px_0px_rgba(0,0,0,0.2)] font-bold text-sm flex items-center gap-3">
+      <span id="toastIcon">✨</span>
+      <span id="toastMessage">Feedback successfully logged!</span>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // 1. Dark Mode Toggle
+    const themeToggleBtn = document.getElementById('themeToggle');
+    function applyTheme(isDark) {
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('messmate_theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('messmate_theme', 'light');
+      }
+    }
+    const savedTheme = localStorage.getItem('messmate_theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      applyTheme(true);
+    }
+    themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(!isDark);
+      showToast(isDark ? 'Switched to Light Mode' : 'Switched to Dark Mode', '🌓');
+    });
+
+    // 2. Shelf Scroll Functions
+    function scrollShelf(amount) {
+      const container = document.getElementById('shelfContainer');
+      container.scrollBy({ left: amount, behavior: 'smooth' });
+    }
+
+    // 3. Quick Item Rating Opener
+    function quickRateItem(dishName) {
+      document.getElementById('modalDishTitle').textContent = dishName;
+      document.getElementById('modalBadge').textContent = 'COUNTER SELECTION';
+      openMobileRatingModal();
+    }
+
+    // 4. Mobile Rating Modal Logic & Timer
+    let countdownInterval = null;
+    let secondsLeft = 10;
+
+    function openMobileRatingModal() {
+      const modal = document.getElementById('ratingModal');
+      const overlay = document.getElementById('ratingSuccessOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      
+      // Start 10-second countdown
+      secondsLeft = 10;
+      updateCountdown();
+      clearInterval(countdownInterval);
+      countdownInterval = setInterval(() => {
+        secondsLeft--;
+        updateCountdown();
+        if (secondsLeft <= 0) {
+          clearInterval(countdownInterval);
+          // Auto submit if timer expires
+          submitRating(true);
+        }
+      }, 1000);
+    }
+
+    function closeMobileRatingModal() {
+      clearInterval(countdownInterval);
+      const modal = document.getElementById('ratingModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateCountdown() {
+      const el = document.getElementById('countdownDisplay');
+      el.textContent = secondsLeft + 's';
+      if (secondsLeft <= 3) {
+        el.className = 'font-mono text-xs font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 animate-pulse';
+      } else {
+        el.className = 'font-mono text-xs font-bold px-2 py-0.5 rounded bg-saffron-100 text-saffron-800 dark:bg-saffron-950 dark:text-saffron-300 border border-saffron-300';
+      }
+    }
+
+    // 5. Rating Input Handlers
+    function selectVibe(score, btn) {
+      const container = document.getElementById('vibeContainer');
+      const buttons = container.querySelectorAll('.vibe-btn');
+      buttons.forEach(b => {
+        b.className = 'vibe-btn py-2.5 rounded border-2 border-[var(--border-color)] bg-[var(--surface-subtle)] text-2xl transition-transform active:scale-90 flex flex-col items-center';
+        b.querySelector('span:last-child').className = 'text-[9px] font-extrabold uppercase mt-1 text-[var(--text-muted)]';
+      });
+      btn.className = 'vibe-btn py-2.5 rounded border-2 border-[var(--border-ink)] bg-saffron-500 text-white shadow-[2px_2px_0px_var(--border-ink)] text-2xl transition-transform active:scale-90 flex flex-col items-center scale-105';
+      btn.querySelector('span:last-child').className = 'text-[9px] font-extrabold uppercase mt-1 text-white';
+      
+      btn.classList.add('haptic-pulse');
+      setTimeout(() => btn.classList.remove('haptic-pulse'), 300);
+    }
+
+    function selectPill(category, value, btn) {
+      const parent = btn.parentElement;
+      parent.querySelectorAll('.pill-btn').forEach(b => {
+        b.className = 'pill-btn py-1.5 text-[10px] font-bold rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)] hover:bg-saffron-100 text-center';
+      });
+      btn.className = 'pill-btn py-1.5 text-[10px] font-bold rounded-full border-2 border-[var(--border-ink)] bg-saffron-600 text-white text-center';
+    }
+
+    function toggleTag(btn) {
+      if (btn.classList.contains('bg-saffron-100') || btn.classList.contains('bg-saffron-600')) {
+        btn.className = 'tag-chip text-xs font-bold px-2.5 py-1 rounded-full border border-[var(--border-color)] bg-[var(--surface-subtle)]';
+      } else {
+        btn.className = 'tag-chip text-xs font-bold px-2.5 py-1 rounded-full border-2 border-[var(--border-ink)] bg-saffron-100 text-saffron-800 dark:bg-saffron-950 dark:text-saffron-300 scale-105';
+      }
+    }
+
+    function submitRating(isAuto = false) {
+      clearInterval(countdownInterval);
+      const overlay = document.getElementById('ratingSuccessOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      showToast(isAuto ? 'Auto-submitted before walk-out!' : 'Rating logged anonymously! ⭐', '🎉');
+    }
+
+    function undoRating() {
+      const overlay = document.getElementById('ratingSuccessOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      secondsLeft = 10;
+      updateCountdown();
+      showToast('Rating draft restored', '↩️');
+    }
+
+    // 6. Sunday Battle Poll Voting
+    let votes = [542, 443, 246];
+    let hasVoted = false;
+
+    function castVote(optionIndex) {
+      if (hasVoted) {
+        showToast('You have already voted! Vote updated.', '🗳️');
+      } else {
+        votes[optionIndex]++;
+        hasVoted = true;
+        showToast('Vote counted! Sunday menu updating.', '🔥');
+      }
+
+      const total = votes.reduce((a, b) => a + b, 0);
+      const pcts = votes.map(v => Math.round((v / total) * 100));
+
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`voteCount${i}`).textContent = votes[i] + ' votes';
+        document.getElementById(`votePct${i}`).textContent = pcts[i] + '%';
+        document.getElementById(`voteBar${i}`).style.width = pcts[i] + '%';
+      }
+
+      document.getElementById('userVoteNotice').innerHTML = '✅ <b>You voted!</b> Real-time tally updated.';
+    }
+
+    // 7. Toast Notifier
+    let toastTimeout = null;
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    // Click outside modal to close
+    document.getElementById('ratingModal').addEventListener('click', (e) => {
+      if (e.target.id === 'ratingModal') {
+        closeMobileRatingModal();
+      }
+    });
+  </script>
+</body>
+</html>

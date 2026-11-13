@@ -1,0 +1,240 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  COMMITTEE
+  STUDENT
+}
+
+enum HostelStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  SNACKS
+  DINNER
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum ActionStatus {
+  IN_PROGRESS
+  RESOLVED
+}
+
+model Hostel {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  inviteCode        String             @unique
+  logoUrl           String?
+  status            HostelStatus       @default(ACTIVE)
+  mealTimings       Json               // Default timings and rating windows
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  users             UserHostel[]
+  menuItems         MenuItem[]
+  ratings           MealRating[]
+  polls             Poll[]
+  actions           ActionItem[]
+  pushSubscriptions PushSubscription[]
+  notificationLogs  NotificationLog[]
+  aiSummaries       AiSummary[]
+  usageMetrics      UsageMetric[]
+
+  @@index([slug])
+  @@index([inviteCode])
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  passwordHash      String
+  name              String
+  isPlatformAdmin   Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  hostels           UserHostel[]
+  pushSubscriptions PushSubscription[]
+}
+
+model UserHostel {
+  id          String   @id @default(cuid())
+  userId      String
+  hostelId    String
+  role        Role     @default(STUDENT)
+  rollNumber  String
+  roomNumber  String?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hostel      Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, rollNumber])
+  @@unique([hostelId, userId])
+  @@index([hostelId, role])
+}
+
+model MenuItem {
+  id          String    @id @default(cuid())
+  hostelId    String
+  dayOfWeek   DayOfWeek
+  mealType    MealType
+  items       String[]  // Array of dish names
+  weekNumber  Int       @default(1)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  hostel      Hostel    @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, dayOfWeek, mealType, weekNumber])
+  @@index([hostelId, dayOfWeek, mealType])
+}
+
+// CRYPTOGRAPHICALLY ANONYMIZED
+// voterHash = HMAC_SHA256(ANONYMITY_SECRET, userId + ":" + hostelId + ":" + mealType + ":" + date)
+// No user identifier is stored in this table!
+model MealRating {
+  id              String    @id @default(cuid())
+  hostelId        String
+  mealType        MealType
+  date            String    // YYYY-MM-DD in Asia/Kolkata
+  voterHash       String    // Cryptographic proof of unique submission
+  rating          Int       // 1 to 5
+  dishFeedback    Json      // { [dishName]: "UP" | "DOWN" }
+  tags            String[]  // TOO_OILY, COLD, TASTY, LESS_QUANTITY, HYGIENE_ISSUE
+  comment         String?
+  hasHygieneIssue Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  hostel          Hostel    @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, mealType, date, voterHash])
+  @@index([hostelId, date])
+  @@index([hostelId, hasHygieneIssue])
+  @@index([hostelId, mealType, date])
+}
+
+model Poll {
+  id          String      @id @default(cuid())
+  hostelId    String
+  title       String
+  description String?
+  options     Json        // Array of { id: string, label: string }
+  closesAt    DateTime
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  hostel      Hostel      @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  votes       PollVote[]
+
+  @@index([hostelId, isActive])
+}
+
+// voterHash = HMAC_SHA256(ANONYMITY_SECRET, userId + ":" + pollId)
+model PollVote {
+  id          String   @id @default(cuid())
+  pollId      String
+  optionId    String
+  voterHash   String
+  createdAt   DateTime @default(now())
+
+  poll        Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, voterHash])
+  @@index([pollId, optionId])
+}
+
+model ActionItem {
+  id              String       @id @default(cuid())
+  hostelId        String
+  studentFeedback String
+  actionTaken     String
+  status          ActionStatus @default(RESOLVED)
+  category        String       @default("General")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  hostel          Hostel       @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@index([hostelId, status])
+}
+
+model PushSubscription {
+  id          String   @id @default(cuid())
+  userId      String
+  hostelId    String
+  endpoint    String   @unique
+  p256dh      String
+  auth        String
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hostel      Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@index([hostelId])
+  @@index([userId])
+}
+
+model NotificationLog {
+  id          String   @id @default(cuid())
+  hostelId    String
+  mealType    MealType
+  date        String   // YYYY-MM-DD
+  userId      String
+  sentAt      DateTime @default(now())
+
+  hostel      Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, mealType, date, userId])
+}
+
+model AiSummary {
+  id            String   @id @default(cuid())
+  hostelId      String
+  weekStartDate String   // YYYY-MM-DD
+  weekEndDate   String   // YYYY-MM-DD
+  summaryText   String   // Markdown summary generated by Gemini
+  themes        Json     // Array of { theme: string, count: number, sentiment: string }
+  createdAt     DateTime @default(now())
+
+  hostel        Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([hostelId, weekStartDate])
+  @@index([hostelId])
+}
+
+model UsageMetric {
+  id        String   @id @default(cuid())
+  hostelId  String?
+  action    String   // "RATING_SUBMITTED", "POLL_VOTED", "MENU_UPDATED", "HOSTEL_CREATED", etc.
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  hostel    Hostel?  @relation(fields: [hostelId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+}
+
