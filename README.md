@@ -1,7 +1,7 @@
 # MessMate
 > Daily mess food feedback, menu voting, and kitchen action intelligence for college hostels and residential campuses.
 
-**Live Demo:** [TODO: Add Live Vercel Deployment Link Here]
+**Status:** not hosted yet. [Run it locally](#how-to-run-locally).
 
 ---
 
@@ -22,24 +22,6 @@ Because students feel unheard, cynicism grows. Because committees lack metrics, 
 5. **Kitchen Action Intelligence:** Committees get dish approval rankings, hygiene hazard alerts, and privacy-guarded Gemini AI comment summaries.
 6. **"You Said, We Did" Transparency:** When complaints are acted on, the committee publishes transparent action cards directly to student feeds.
 7. **Meal-Time Reminders via Web Push:** Opt-in PWA notifications delivered 10 minutes before meals with idempotent deduplication.
-
----
-
-## GitHub Repo Metadata
-- **About:** Daily hostel mess food feedback, menu voting & kitchen action intelligence with cryptographic student anonymity.
-- **Topics/Tags:** `hostel-management`, `food-feedback`, `nextjs`, `prisma`, `anonymity`
-
----
-
-## Screenshots
-> Screenshots saved to `docs/`:
-- `docs/hero-landing.png` — Chunky editorial landing page with drifting meal trays.
-- `docs/mobile-rating-flow.png` — 10-second one-handed rating interface with emoji bounce physics.
-- `docs/sunday-poll.png` — Live Sunday special menu poll with animated progress bars.
-- `docs/committee-dashboard.png` — Real-time kitchen intelligence dashboard with Gemini AI comment themes.
-- `docs/you-said-we-did.png` — Transparent feedback-to-resolution accountability feed.
-
-*(TODO: Capture and place PNG screenshots into the `docs/` directory upon initial deployment).*
 
 ---
 
@@ -176,7 +158,7 @@ flowchart TD
         PollTable[("Poll & PollVote (voter_hash only)")]
         ActionTable[("ActionItem ('You Said, We Did')")]
         PushTable[("PushSubscription & NotificationLog")]
-        MetricsTable[("UsageMetric (CLAUDE.md tracking)")]
+        MetricsTable[("UsageMetric (counts only)")]
     end
 
     subgraph External["External Services"]
