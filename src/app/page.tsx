@@ -335,7 +335,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* STATS BANNER (Usage tracking per CLAUDE.md) */}
+        {/* STATS BANNER (usage tracking) */}
         <section className="bg-[var(--surface-subtle)] py-12 border-t-2 border-[var(--border-ink)]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
